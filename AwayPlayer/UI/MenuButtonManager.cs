@@ -2,6 +2,7 @@
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.ViewControllers;
+using SiraUtil.Logging;
 using System.Linq;
 using UnityEngine;
 using Zenject;
@@ -100,6 +101,9 @@ namespace AwayPlayer.UI
         [Inject]
         private readonly ScoreListManager SLM;
 
+        [Inject]
+        private readonly SiraLog Log;
+
         public void Initialize()
         {
             BSMLParser.Instance.Parse(AFK_BUTTON, Resources.FindObjectsOfTypeAll<LevelSelectionNavigationController>().First().gameObject, this);
@@ -154,6 +158,7 @@ namespace AwayPlayer.UI
         [UIAction("afk-click")]
         public void AFKClick()
         {
+            Log.Debug("AFKButton clicked!");
             if (_replayManager.Enabled)
             {
                 _replayManager.Enabled = false;

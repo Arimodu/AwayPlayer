@@ -1,10 +1,10 @@
 ﻿using AwayPlayer.Managers;
 using AwayPlayer.Models;
 using AwayPlayer.UI;
+using BeatLeader.DataManager;
 using BeatLeader.Models;
 using BeatLeader.Models.Replay;
 using BeatLeader.Replayer;
-using BeatLeader.Utils;
 using ModestTree;
 using SiraUtil.Logging;
 using System;
@@ -12,20 +12,26 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using Zenject;
 using static BeatLeader.Utils.BLConstants;
 using Random = System.Random;
 using Score = AwayPlayer.Models.Score;
 
 namespace AwayPlayer
 {
-    internal class ReplayManager
+    internal class ReplayManager : IInitializable
     {
-        private readonly SiraLog Log;
-        private readonly APIWrapper API;
-        private readonly APConfig Config;
-        private readonly ScoreListManager ScoreListManager;
-        private readonly UnityMainThreadDispatcher Dispatcher;
-        private readonly BeatmapLevelsModel LevelsModel;
+        [Inject] private readonly SiraLog Log;
+        [Inject] private readonly APIWrapper API;
+        [Inject] private readonly APConfig Config;
+        [Inject] private readonly ScoreListManager ScoreListManager;
+        [Inject] private readonly UnityMainThreadDispatcher Dispatcher;
+        [Inject] private readonly BeatmapLevelsModel LevelsModel;
+        [Inject] private readonly LevelSelectionNavigationController selectionController;
+        [Inject] private readonly LevelCollectionNavigationController navigationController;
+        [Inject] private readonly LevelSearchViewController searchController;
+
         private readonly Random rnd = new Random();
         internal protected APMenuFloatingScreen FloatingScreen;
         private bool _enabled = false;
@@ -51,19 +57,10 @@ namespace AwayPlayer
 
         public Guid StartJobID { get; private set; }
 
-        public ReplayManager(SiraLog siraLog, APIWrapper wrapper, ScoreListManager scoreListManager, UnityMainThreadDispatcher dispatcher, BeatmapLevelsModel levelsModel, APConfig config)
+        public void Initialize()
         {
-            Log = siraLog;
-            API = wrapper;
-            ScoreListManager = scoreListManager;
-            Dispatcher = dispatcher;
-            LevelsModel = levelsModel;
-            Config = config;
             Delay = Config.StartDelay;
             ScoreQueue = new Queue<Score>(); // Just init to empty queue
-#if DEBUG
-            Log.DebugMode = true;
-#endif
         }
 
         private void ReplayerLauncher_ReplayWasFinishedEvent(ReplayLaunchData data)
@@ -71,15 +68,18 @@ namespace AwayPlayer
             ReplayerLauncher.ReplayWasFinishedEvent -= ReplayerLauncher_ReplayWasFinishedEvent;
             if (!Enabled || !IsPlaying) return; // Generally, is playing shouldnt matter, but eh, can check it anyway, since it doesnt matter
 
-            Dispatcher.Enqueue(() => IsPlaying = false); // idk, its not getting set, so lets try this
-
-            SelectRandomReplay();
-
-            Dispatcher.EnqueueWithDelay(PrepareReplayAsync, 1200); // We need at least a little bit of delay here to ensure that the menu scene has loaded (yes it should already be loaded when this event fires, but this is a precaution)
+            Dispatcher.EnqueueWithDelay(async () =>
+            {
+                IsPlaying = false;
+                IsLoaded = false;
+                SelectRandomReplay();
+                await PrepareReplayAsync();
+            }, 2000);
         }
 
         public void Setup()
         {
+            Log.Debug($"Setting up {nameof(ReplayManager)}");
             if (Config.StartDelay == 0) HasDelay = false;
             if (Delay == -1) Delay = Config.StartDelay;
             Enabled = true;
@@ -92,13 +92,15 @@ namespace AwayPlayer
         {
             HasScreen = screen;
             HasDelay = !(instaPlay || delay == 0);
-            Delay = delay;
+            Delay = instaPlay ? 0 : delay;
             Setup();
         }
 
         public void SelectRandomReplay()
         {
-            Dispatcher.Enqueue(() => IsLoaded = false); // This fix seems to have worked for IsPlaying so it should work for IsLoaded too
+            IsLoaded = false;
+
+            Log.Debug("Selecting Random Replay...");
             if (ScoreQueue.IsEmpty())
             {
                 switch (Config.DuplicateReplayPolicy)
@@ -125,7 +127,9 @@ namespace AwayPlayer
                         throw new InvalidOperationException(); // What would even cause this.... Well I dont care, InvalidOperationException it is
                 }
             }
+            Log.Notice(1);
             CurrentScore = ScoreQueue.Dequeue();
+            Log.Notice(1);
         }
 
         public void SkipCurrentSelection()
@@ -145,32 +149,17 @@ namespace AwayPlayer
 
         public async Task PrepareReplayAsync()
         {
+            Log.Debug($"Preparing Replay {CurrentScore.Song.Name}");
             if (IsLoaded) return;
-            if (ReplayerCache.TryReadReplay((int)CurrentScore.Id, out Replay replay))
-            {
-                Log.Notice("Cache hit! Succesfully not bothered the API");
-                if (!await ReplayerMenuLoader.Instance.CanLaunchReplay(replay.info))
-                {
-                    Log.Warn($"Failed to load replay for {CurrentScore.Song.Name}");
-                    SelectRandomReplay();
-                    await PrepareReplayAsync();
-                    return;
-                }
-            }
-            else if (ReplayDecoder.TryDecodeReplay(await API.GetReplayDataAsync(CurrentScore.Replay), out replay))
-            {
-                Log.Notice("Downloaded replay from API. Caching for future use!");
 
-                // Force enable cache so we dont bother the API too much
-                if (!ReplayerCache.TryWriteReplay((int)CurrentScore.Id, replay)) Log.Warn($"Failed to cache replay for {CurrentScore.Song.Name} {CurrentScore.Difficulty.ModeName} {CurrentScore.Difficulty.Name}! ({CurrentScore.Id})");
+            ReplayDecoder.TryDecodeReplay(await API.GetReplayDataAsync(CurrentScore.Replay), out var replay);
 
-                if (!await ReplayerMenuLoader.Instance.CanLaunchReplay(replay.info))
-                {
-                    Log.Warn($"Failed to load replay for {CurrentScore.Song.Name}");
-                    SelectRandomReplay();
-                    await PrepareReplayAsync();
-                    return;
-                }
+            if (!await ReplayerMenuLoader.Instance.CanLaunchReplay(replay.info))
+            {
+                Log.Warn($"Failed to load replay for {CurrentScore.Song.Name}");
+                SelectRandomReplay();
+                await PrepareReplayAsync();
+                return;
             }
 
             LoadedReplay = replay;
@@ -179,95 +168,34 @@ namespace AwayPlayer
             lock (this)
             {
                 var levelId = $"custom_level_{CurrentScore.Song.Hash.ToUpper()}";
-                if (HasDelay) Dispatcher.Enqueue(() => ShowLevelPreview(levelId, CurrentScore.Difficulty.ModeName, CurrentScore.Difficulty.Name));
+                Dispatcher.Enqueue(() => ShowLevelPreview(levelId));
 
                 // Try to cancel in case it is still running
                 Dispatcher.TryCancelDelayedTask(StartJobID);
 
                 // Save the job Id in case we want to cancel
-                if (!HasDelay) Dispatcher.Enqueue(StartReplayAsync);
-                else StartJobID = Dispatcher.EnqueueWithDelay(StartReplayAsync, Delay * 1000, (remaining) =>
+                StartJobID = Dispatcher.EnqueueWithDelay(StartReplayAsync, Delay * 1000 + 1000, (remaining) =>
                 {
-                    if (HasScreen) FloatingScreen.Timeout = remaining.ToString();
+                    if (HasScreen)
+                    {
+                        FloatingScreen.Timeout = remaining < 1 ? "Now" : remaining.ToString();
+                    }
                 });
             }
         }
 
-        public void ShowLevelPreview(string levelId, string characteristicName, string difficultyName)
+        public void ShowLevelPreview(string levelId)
         {
-            var selectionController = GameObject.Find("LevelSelectionNavigationController").GetComponent<LevelSelectionNavigationController>();
-
-            if (selectionController == null)
-            {
-                Log.Error("Could not find LevelSelectionNavigationController! Cannot show preview!");
-                return;
-            }
-
-            var beatmapPack = LevelsModel.GetLevelPackForLevelId(levelId);
-            var beatmapLevel = LevelsModel.GetBeatmapLevel(levelId);
-            var beatmapCharacteristics = beatmapLevel.GetCharacteristics();
-            var beatmapDifficultySet = beatmapLevel.GetDifficulties(beatmapCharacteristics.First((x) => x.serializedName == characteristicName));
-            var beatmapDifficulty = beatmapDifficultySet.Where((x) => x == (BeatmapDifficulty)Enum.Parse(typeof(BeatmapDifficulty), difficultyName)).FirstOrDefault();
-
             try
             {
-                try
-                {
-                    ForceSelectFilterCategory(SelectLevelCategoryViewController.LevelCategory.All);
-                }
-                catch (System.NullReferenceException)
-                {
-                    Log.Error("Could not force select LevelCategory.All. Trying to show level preview anyway...");
-                }
+                searchController.ResetFilter(false);
+                ForceSelectSongViewCategory(SelectLevelCategoryViewController.LevelCategory.All);
 
-                selectionController.Setup(SongPackMask.all, BeatmapDifficultyMask.All, new BeatmapCharacteristicSO[0], false, false, "Play", beatmapPack, SelectLevelCategoryViewController.LevelCategory.All, beatmapLevel, true);
-                var characteristicsSegmentedControl = selectionController.
-                    _levelCollectionNavigationController.
-                    _levelDetailViewController.
-                    _standardLevelDetailView.
-                    _beatmapCharacteristicSegmentedControlController;
-
-                characteristicsSegmentedControl.SetData(characteristicsSegmentedControl._currentlyAvailableBeatmapCharacteristics, beatmapCharacteristics.First((x) => x.serializedName == characteristicName), new HashSet<BeatmapCharacteristicSO>());
-                //_beatmapCharacteristics.IndexOf(beatmapCharacteristic);
-
-                //var characteristicSegmentedControl = selectionController.
-                //    _levelCollectionNavigationController.
-                //    _levelDetailViewController.
-                //    _standardLevelDetailView.
-                //    _beatmapCharacteristicSegmentedControlController.
-                //    _segmentedControl;
-
-                //characteristicSegmentedControl.SelectCellWithNumber(characteristicIndex);
-
-                //selectionController.
-                //    _levelCollectionNavigationController.
-                //    _levelDetailViewController.
-                //    _standardLevelDetailView.
-                //    _beatmapCharacteristicSegmentedControlController.
-                //    HandleDifficultySegmentedControlDidSelectCell(characteristicSegmentedControl, characteristicIndex);
-
-                var difficultyIndex = selectionController.
-                    _levelCollectionNavigationController.
-                    _levelDetailViewController.
-                    _standardLevelDetailView.
-                    _beatmapDifficultySegmentedControlController.
-                    GetClosestDifficultyIndex(beatmapDifficulty);
-
-                var difficultySegmentedControl = selectionController.
-                    _levelCollectionNavigationController.
-                    _levelDetailViewController.
-                    _standardLevelDetailView.
-                    _beatmapDifficultySegmentedControlController.
-                    _difficultySegmentedControl;
-
-                difficultySegmentedControl.SelectCellWithNumber(difficultyIndex);
-
-                selectionController.
-                    _levelCollectionNavigationController.
-                    _levelDetailViewController.
-                    _standardLevelDetailView.
-                    _beatmapDifficultySegmentedControlController.
-                    HandleDifficultySegmentedControlDidSelectCell(difficultySegmentedControl, difficultyIndex);
+                // Note to the unfortunate soul that might think this could be improved...
+                // No, it *has* to be like this, because navigationController will not properly select a song if its not a direct reference to the CustomLevelsRepository
+                // And no, songcore doesnt give you the reference, because it doesnt work, trust me, I spent 4 hours figuring this out
+                var beatmapPack = SongCore.Loader.CustomLevelsRepository.beatmapLevelPacks.FirstOrDefault(levelPack => levelPack.AllBeatmapLevels().Any(level => level.levelID.Contains(levelId)));
+                Dispatcher.EnqueueWithDelay(() => navigationController.SelectLevel(beatmapPack.AllBeatmapLevels().First(x => x.levelID.Contains(levelId))), 500);
             }
             catch (Exception e)
             {
@@ -276,12 +204,10 @@ namespace AwayPlayer
             }
         }
 
-        private void ForceSelectFilterCategory(SelectLevelCategoryViewController.LevelCategory levelCategory)
+        private void ForceSelectSongViewCategory(SelectLevelCategoryViewController.LevelCategory levelCategory)
         {
             try
             {
-                var selectionController = GameObject.Find("LevelSelectionNavigationController").GetComponent<LevelSelectionNavigationController>();
-
                 var navController = selectionController._levelFilteringNavigationController;
 
                 if (navController.selectedLevelCategory != levelCategory)
@@ -313,14 +239,32 @@ namespace AwayPlayer
         }
         public async Task StartReplayAsync(Replay replay)
         {
-            IsPlaying = true;
             ReplayerLauncher.ReplayWasFinishedEvent += ReplayerLauncher_ReplayWasFinishedEvent;
 
             // We dont want to bother the API if we already have the player
 #pragma warning disable IDE0074 // Use compound assignment
-            if (Player == null) Player = await WebUtils.SendAndDeserializeAsync<Player>(BEATLEADER_API_URL + "/player/" +  replay.info.playerID);
+            if (Player == null) Player = await API.SendAndDeserializeAsync<Player>(BEATLEADER_API_URL + "/player/" +  replay.info.playerID);
 #pragma warning restore IDE0074 // Use compound assignment
-            await ReplayerMenuLoader.Instance.StartReplayAsync(replay, replay.info.playerID == "76561198967815164" ? BeatLeader.DataManager.ProfileManager.Profile : Player, ReplayerSettings.UserSettings);
+
+            var profile = ProfileManager.Profile;
+
+            if (replay.info.playerID == "76561198967815164" && ProfileManager.Profile.id != "76561198967815164")
+            {
+                profile = Player;
+            }
+
+            int attempCounter = 0;
+            while (!IsPlaying && attempCounter < 3)
+            {
+                Log.Notice("Calling for beatleader to start the replay...");
+                attempCounter++;
+                await ReplayerMenuLoader.Instance.StartReplayFromLeaderboardAsync(replay, profile, () =>
+                {
+                    IsPlaying = true;
+                    if (Config.HideMouseCursorDuringReplay) Dispatcher.EnqueueWithDelay(() => Cursor.visible = false, 700);
+                });
+                await Task.Delay(10000);
+            }
         }
     }
 }

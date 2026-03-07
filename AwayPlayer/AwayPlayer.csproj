@@ -11,7 +11,7 @@
     <RootNamespace>AwayPlayer</RootNamespace>
     <AssemblyName>AwayPlayer</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <LangVersion>8.0</LangVersion>
+    <LangVersion>9.0</LangVersion>
     <FileAlignment>512</FileAlignment>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>portable</DebugType>
@@ -43,11 +43,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+    <PackageReference Include="Community.CsharpSqlite.SQLiteClient">
+      <Version>3.7.7.3</Version>
+    </PackageReference>
     <PackageReference Include="ILRepack.Lib.MSBuild.Task">
       <Version>2.0.18.2</Version>
-    </PackageReference>
-    <PackageReference Include="System.Data.SQLite">
-      <Version>1.0.118</Version>
     </PackageReference>
     <Reference Include="BeatLeader" Publicize="true">
       <HintPath>$(BeatSaberDir)\Plugins\BeatLeader.dll</HintPath>
@@ -221,7 +221,7 @@
     <Compile Include="UI\APSettingsMainViewController.cs" />
     <Compile Include="UI\MenuButtonManager.cs" />
     <Compile Include="Utils\ArgParser.cs" />
-    <Compile Include="Utils\UnityMainThreadScheduler.cs" />
+    <Compile Include="Utils\UnityMainThreadDispatcher.cs" />
     <Compile Include="Utils\WindowUtils.cs" />
   </ItemGroup>
   <ItemGroup>

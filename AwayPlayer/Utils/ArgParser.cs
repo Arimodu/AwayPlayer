@@ -55,13 +55,13 @@ namespace AwayPlayer.Utils
                 bool instaPlay = args.Any((x) => x.Contains("instaplay"));
 
                 Dispatcher.EnqueueWithDelay(SelectSolo, 3000);
-                if (screen) Dispatcher.EnqueueWithDelay(() => FloatingScreen.Visible = true, 4000);
-                if (SCM.IsReady) Dispatcher.EnqueueWithDelay(() => ReplayManager.SetupWithOverrides(screen, instaPlay), 5000);
+                if (screen) Dispatcher.EnqueueWithDelay(() => FloatingScreen.Visible = true, 6000);
+                if (SCM.IsReady) Dispatcher.EnqueueWithDelay(() => ReplayManager.SetupWithOverrides(screen, instaPlay), 8000);
                 else
                 {
                     void start()
                     {
-                        Dispatcher.EnqueueWithDelay(() => ReplayManager.SetupWithOverrides(screen, instaPlay), 5000);
+                        Dispatcher.EnqueueWithDelay(() => ReplayManager.SetupWithOverrides(screen, instaPlay), 8000);
                         SCM.OnScorelistUpdated -= start;
                     }
                     SCM.OnScorelistUpdated += start;
@@ -104,7 +104,7 @@ namespace AwayPlayer.Utils
             var levelId = $"custom_level_{replay.info.hash.ToUpper()}";
 
             Dispatcher.EnqueueWithDelay(SelectSolo, 500);
-            Dispatcher.EnqueueWithDelay(() => ReplayManager.ShowLevelPreview(levelId, replay.info.mode, replay.info.difficulty), 1000);
+            Dispatcher.EnqueueWithDelay(() => ReplayManager.ShowLevelPreview(levelId), 1000);
             Dispatcher.EnqueueWithDelay(() => ReplayManager.StartReplayAsync(replay), 2000);
             ReplayerLauncher.ReplayWasFinishedEvent += ReplayerLauncher_ReplayWasFinishedEvent;
         }

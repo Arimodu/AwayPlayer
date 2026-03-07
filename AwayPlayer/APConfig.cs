@@ -8,6 +8,7 @@ namespace AwayPlayer
     public class APConfig
     {
         public virtual bool DisableDeveloperNameText { get; set; } = false;
+        public virtual bool HideMouseCursorDuringReplay { get; set; } = false;
         public string Playlist { get; set; } = "None";
         public bool FavoritesOnly { get; set; } = false;
         public bool WhitelistEnable { get; set; } = true;

@@ -6,11 +6,21 @@ using System.Threading.Tasks;
 using UnityEngine;
 using Zenject;
 
+/// <summary>
+/// Unity main thread dispatcher class
+/// Intended to replace the original games thread dispatcher, which was removed in 1.34.2
+/// 
+/// Written by Arimodu for AwayPlayer in November 2023
+/// 
+/// This class is public domain
+/// </summary>
+
+
 #pragma warning disable CS0649 // Value is never assigend to - We have zenject
 public class UnityMainThreadDispatcher : ITickable
 {
     [Inject]
-    private readonly SiraLog log;
+    private readonly SiraLog Log;
 
     private readonly Queue<Action> TaskQueue = new Queue<Action>();
     private readonly List<EnqueuedTask> DelayedTasks = new List<EnqueuedTask>();
@@ -75,10 +85,15 @@ public class UnityMainThreadDispatcher : ITickable
     {
         async Task WrapperAsync()
         {
+            Log.Notice("Running enqued async task");
             await asyncAction.Invoke();
         }
 
-        Enqueue(() => WrapperAsync().ConfigureAwait(true));
+        Enqueue(() =>
+        {
+            Log.Notice("Running Async Wrapper");
+            WrapperAsync().ConfigureAwait(true);
+        });
     }
 
     public Guid EnqueueWithDelay(Action target, int delayMilliseconds)
@@ -103,7 +118,7 @@ public class UnityMainThreadDispatcher : ITickable
             DelayedTasks.Add(task);
         }
 
-        log.Info($"New deffered job enqueued! It will run in {delayMilliseconds} ms" + (callback == null ? "." : $" and callback every {callbackInterval} ms."));
+        Log.Info($"New deffered job enqueued! It will run in {delayMilliseconds} ms" + (callback == null ? "." : $" and callback every {callbackInterval} ms."));
         return task.Id;
     }
 
@@ -134,9 +149,9 @@ public class UnityMainThreadDispatcher : ITickable
             if (DelayedTasks.Any((task) => task.Id == id))
             {
                 DelayedTasks.RemoveAt(DelayedTasks.FindIndex(task => task.Id == id));
-                log.Info($"Successfully removed job ID: {id}");
+                Log.Info($"Successfully removed job ID: {id}");
             }
-            else log.Warn($"Failed to remove job \nID: {id} \nReason: {(FinishedTasks.Contains(id) ? "Job already completed" : "No such job exists")}");
+            else Log.Warn($"Failed to remove job \nID: {id} \nReason: {(FinishedTasks.Contains(id) ? "Job already completed" : "No such job exists")}");
         }
     }
 
@@ -145,7 +160,7 @@ public class UnityMainThreadDispatcher : ITickable
         if (DelayedTasks.Any((task) => task.Id == id))
         {
             DelayedTasks.RemoveAt(DelayedTasks.FindIndex(task => task.Id == id));
-            log.Info($"Successfully removed job ID: {id}");
+            Log.Info($"Successfully removed job ID: {id}");
         }
     }
 
@@ -161,7 +176,7 @@ public class UnityMainThreadDispatcher : ITickable
                 task.Pause();
                 PausedTasks.Add(task);
             }
-            else log.Warn($"Failed to pause job \nID: {id} \nReason: {(FinishedTasks.Contains(id) ? "Job already completed" : "No such job exists")}");
+            else Log.Warn($"Failed to pause job \nID: {id} \nReason: {(FinishedTasks.Contains(id) ? "Job already completed" : "No such job exists")}");
         }
     }
 
@@ -177,7 +192,7 @@ public class UnityMainThreadDispatcher : ITickable
                 task.Resume();
                 DelayedTasks.Add(task);
             }
-            else log.Warn($"Failed to resume job \nID: {id} \nReason: {(FinishedTasks.Contains(id) ? "Job already completed" : "No such job exists")}");
+            else Log.Warn($"Failed to resume job \nID: {id} \nReason: {(FinishedTasks.Contains(id) ? "Job already completed" : "No such job exists")}");
         }
     }
 

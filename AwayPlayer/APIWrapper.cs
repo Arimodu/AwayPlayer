@@ -6,9 +6,12 @@ using SiraUtil.Logging;
 using SiraUtil.Web;
 using System;
 using System.Collections.Generic;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 
+#nullable enable
 namespace AwayPlayer
 {
     internal class APIWrapper
@@ -16,7 +19,7 @@ namespace AwayPlayer
         private readonly IPlatformUserModel _platformUserModel;
         private readonly CacheManager<Score> ScoreCache;
         private readonly IHttpService HttpService;
-        private readonly SiraLog SiraLogger;
+        private readonly SiraLog Log;
 
         private readonly TimeSpan RateLimitTime = TimeSpan.FromSeconds(10) + TimeSpan.FromMilliseconds(100);
         private readonly int RateLimitCount = 9;
@@ -24,7 +27,7 @@ namespace AwayPlayer
 
         public APIWrapper(SiraLog siraLog, IHttpService httpService, CacheManager<Score> scoreCache, IPlatformUserModel platformUserModel)
         {
-            SiraLogger = siraLog;
+            Log = siraLog;
             HttpService = httpService;
             ScoreCache = scoreCache;
             _platformUserModel = platformUserModel;
@@ -57,7 +60,7 @@ namespace AwayPlayer
 
             if (total < cacheTotal)
             {
-                SiraLogger.Error("Bad cache detected, cleared and reaquiring....");
+                Log.Error("Bad cache detected, cleared and reaquiring....");
                 ScoreCache.ClearCache(); // If the cache contains more than the server has, we can assume we have borked cache, so lets clear it and try again
                 cacheTotal = 0;
             }
@@ -72,7 +75,7 @@ namespace AwayPlayer
                 var page = i + 1; // Pages start from 1
                 string fetchUri = $"https://api.beatleader.xyz/player/{userId}/scores?count={BatchSize}&page={page}&sortBy=date";
 
-                SiraLogger.Debug($"Fetching from: {fetchUri}");
+                Log.Debug($"Fetching from: {fetchUri}");
 
                 if (page % RateLimitCount == 0 || rateLimitHit)
                 {
@@ -97,14 +100,14 @@ namespace AwayPlayer
                 {
                     if (jsonData == "API calls quota exceeded! maximum admitted 10 per 10s.")
                     {
-                        SiraLogger.Info("Rate limit hit! Waiting 10 seconds for ratelimit to clear");
+                        Log.Info("Rate limit hit! Waiting 10 seconds for ratelimit to clear");
                         rateLimitHit = true;
                         i--; // Will have to repeat current request
                         continue;
                     }
 
-                    SiraLogger.Debug(jsonData);
-                    SiraLogger.Error(e);
+                    Log.Debug(jsonData);
+                    Log.Error(e);
                     return null;
                 }
 
@@ -122,7 +125,84 @@ namespace AwayPlayer
             return scores;
         }
 
+        public readonly HttpClient HttpClient = new();
 
+        public async Task<byte[]?> SendRawDataRequestAsync(
+            string url,
+            Action<HttpRequestHeaders>? headersCallback = null
+        )
+        {
+            return await SendRawDataRequestAsync(new Uri(url), headersCallback);
+        }
+
+        public async Task<byte[]?> SendRawDataRequestAsync(
+            Uri uri,
+            Action<HttpRequestHeaders>? headersCallback = null
+        )
+        {
+            return await SendAsync(uri, headersCallback: headersCallback) is { IsSuccessStatusCode: true } res
+                ? await res.Content.ReadAsByteArrayAsync() : null;
+        }
+
+        public async Task<T?> SendAndDeserializeAsync<T>(
+            string url,
+            string method = "GET",
+            Action<HttpRequestHeaders>? headersCallback = null
+        )
+        {
+            return await SendAndDeserializeAsync<T>(new Uri(url), method, headersCallback);
+        }
+
+        public async Task<T?> SendAndDeserializeAsync<T>(
+            Uri uri,
+            string method = "GET",
+            Action<HttpRequestHeaders>? headersCallback = null
+            )
+        {
+            var res = await SendAsync(uri, method, headersCallback);
+            if (res is not { IsSuccessStatusCode: true }) return default;
+            try
+            {
+                return JsonConvert.DeserializeObject<T>(await res.Content.ReadAsStringAsync());
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Failed to deserialize an object after request:\n" + ex);
+                return default;
+            }
+        }
+
+        public async Task<HttpResponseMessage?> SendAsync(
+            string url,
+            string method = "GET",
+            Action<HttpRequestHeaders>? headersCallback = null
+        )
+        {
+            return await SendAsync(new Uri(url, UriKind.Absolute), method, headersCallback);
+        }
+
+        public async Task<HttpResponseMessage?> SendAsync(
+            Uri uri,
+            string method = "GET",
+            Action<HttpRequestHeaders>? headersCallback = null
+        )
+        {
+            var request = new HttpRequestMessage
+            {
+                RequestUri = uri,
+                Method = new(method)
+            };
+            headersCallback?.Invoke(request.Headers);
+            try
+            {
+                return await HttpClient.SendAsync(request);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Web request failed:\n" + ex);
+                return null;
+            }
+        }
 
         public async Task<byte[]> GetReplayDataAsync(string url)
         {

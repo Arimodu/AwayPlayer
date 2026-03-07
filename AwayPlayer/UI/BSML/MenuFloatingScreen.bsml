@@ -8,7 +8,7 @@
 		<loading-indicator ignore-layout='false' preserve-aspect='true' preferred-height='20' preferred-width='20'/>
 		<horizontal pad="1">
 			<text font-size="5" align="Right" text='Starting in: '/>
-			<text font-size="5" align="Left" id='StartingInTime' />
+			<text font-size="5" align="Left" id='StartingInTime' text='N/A' />
 		</horizontal>
 		<horizontal pad='1'>
 			<button text='Exit' hover-hint='Will exit AFK mode' on-click='ExitAFKMode'/>
