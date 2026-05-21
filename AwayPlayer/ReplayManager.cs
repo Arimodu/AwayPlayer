@@ -80,6 +80,15 @@ namespace AwayPlayer
         public void Setup()
         {
             Log.Debug($"Setting up {nameof(ReplayManager)}");
+            // Edited by GPT-5 Codex Default 2026-05-20
+            // New filter stack can intentionally produce zero matching scores.
+            // Stop AFK startup early instead of indexing an empty replay pool.
+            if (ScoreListManager.FilteredScores.Length == 0)
+            {
+                Log.Warn("AwayPlayer cannot start because current filters match zero scores.");
+                Enabled = false;
+                return;
+            }
             if (Config.StartDelay == 0) HasDelay = false;
             if (Delay == -1) Delay = Config.StartDelay;
             Enabled = true;
@@ -101,6 +110,14 @@ namespace AwayPlayer
             IsLoaded = false;
 
             Log.Debug("Selecting Random Replay...");
+            // Edited by GPT-5 Codex Default 2026-05-20
+            // Filter changes can leave no candidates between queue refills.
+            // Disable playback instead of throwing from Random or Queue.
+            if (ScoreListManager.FilteredScores.Length == 0)
+            {
+                Enabled = false;
+                return;
+            }
             if (ScoreQueue.IsEmpty())
             {
                 switch (Config.DuplicateReplayPolicy)
@@ -248,6 +265,12 @@ namespace AwayPlayer
 
             var profile = ProfileManager.Profile;
 
+            // Because it came up:
+            // For those thinking 'This allows you to spoof any replay from player 76561198967815164 as your own'
+            // It does 'technically' but not practically.
+            // There is no way the replay object could be of player 76561198967815164 unless either the current player is 76561198967815164
+            // or AwayPlayer.APIWrapper:50 has been activated. Refer to comment on said line of code for more info.
+            // Replay here is derived from the score list, which we get from BeatLeader for the current user. It cannot be of another user. (one exception applies :P)
             if (replay.info.playerID == "76561198967815164" && ProfileManager.Profile.id != "76561198967815164")
             {
                 profile = Player;

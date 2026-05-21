@@ -1,18 +1,31 @@
-﻿<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
-	xsi:schemaLocation='https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/monkeymanboy/BSML-Docs/gh-pages/BSMLSchema.xsd'
-	>
-	<vertical horizontal-fit='Unconstrained' vertical-fit='Unconstrained'>
-		<scrollable-settings-container min-height='65'>
-			<bool-setting text='Favorites only' apply-on-change='true' value='FavoritesOnly'/>
-			<dropdown-list-setting text='By playlist' apply-on-change='true' value='Playlist' options='Playlists'/>
-			<dropdown-list-setting text='By Headset' apply-on-change='true' value='HMD' options='HMDs'/>
-			<dropdown-list-setting text='By Controller' apply-on-change='true' value='Controller' options='Controllers'/>
-		</scrollable-settings-container>
-		<loading-indicator ignore-layout='true' preserve-aspect='true' preferred-height='20' preferred-width='20' anchor-pos-y='-20' active='false' id='RefreshLoadingIndicator'/>
-		<vertical>
-			<text font-align='Center' id='TotalFilteredText'/>
-			<button on-click='Reload' text='Reload'/>
-			<button on-click='Generate' text='Generate Playlists'/>
-		</vertical>
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
+	xsi:schemaLocation='https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/RedBrumbler/Quest-BSML-Docs/refs/heads/master/public/schema.xsd'>
+	<vertical spacing='1' pad-left='1' pad-right='1' pad-top='2'>
+		<horizontal spacing='1'>
+			<vertical spacing='1'>
+				<text text='Active Filter Stack' align='Center' font-size='4'/>
+				<text text='~filter-count-text' align='Center' font-size='3'/>
+				<vertical spacing='2'>
+					<page-button event-click='filter-list#PageUp' direction='Up' pref-height='4' />
+					<custom-list id='filter-list' select-cell='filter-selected' visible-cells='6' cell-size='9' pref-width='58' pref-height='50' stick-scrolling='true'>
+						<vertical id='bgContainer' bg='round-rect-panel' pad='1' horizontal-fit='Unconstrained'>
+							<text text='~Name' font-size='3.2' align='Left'/>
+							<text text='~Details' font-size='2.4' align='Left' font-color='#BBBBBB'/>
+						</vertical>
+					</custom-list>
+					<page-button event-click='filter-list#PageDown' direction='Down' pref-height='4'/>
+				</vertical>
+			</vertical>
+			<vertical preferred-width='19' spacing='1'>
+				<text text='~selected-filter-text' font-size='2.5' word-wrapping='true'/>
+				<button text='Up' on-click='move-filter-up' interactable='~selected-filter-can-move'/>
+				<button text='Down' on-click='move-filter-down' interactable='~selected-filter-can-move'/>
+				<button text='Toggle' on-click='toggle-filter' interactable='~selected-filter-can-toggle'/>
+				<button text='Delete' on-click='delete-filter' interactable='~selected-filter-can-delete' hover-hint='~delete-filter-hint'/>
+				<!--
+				<primary-button text='Start AFK' on-click='start-afk'/>
+				<button text='Generate playlist' on-click='generate-playlist'/>-->
+			</vertical>
+		</horizontal>
 	</vertical>
 </bg>

@@ -3,7 +3,10 @@ using Newtonsoft.Json.Linq;
 
 namespace AwayPlayer.Models
 {
-    internal class Score
+    // Edited by GPT-5 Codex Default 2026-05-20
+    // Filtering API exposes Score through public filter interfaces and result objects.
+    // Model must be public so concrete filter classes can stay public and config-serializable.
+    public class Score
     {
         [JsonProperty("id")]
         public int? Id { get; private set; }

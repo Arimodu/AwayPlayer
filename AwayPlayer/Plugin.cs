@@ -18,9 +18,12 @@ namespace AwayPlayer
         internal static IPALogger Logger { get; set; }
         internal static Harmony Harmony { get; private set; }
         internal static Assembly Assembly { get; } = Assembly.GetExecutingAssembly();
-        internal static Version Version { get; } = new Version(0, 1, 5);
+        // Edited by GPT-5 Codex Default 2026-05-20
+        // Runtime UI version reads compiled assembly metadata.
+        // AssemblyInfo now owns displayed plugin version.
+        internal static Version Version { get; } = Assembly.GetName().Version;
 
-        public static string VersionString => Version.ToString();
+        public static string VersionString => Version.Revision == 0 ? $"{Version.Major}.{Version.Minor}.{Version.Build}" : Version.ToString();
 
         [Init]
         public Plugin(IPALogger logger, Config config, Zenjector zenject)

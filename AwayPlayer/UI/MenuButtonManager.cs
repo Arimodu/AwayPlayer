@@ -122,6 +122,15 @@ namespace AwayPlayer.UI
             var controller = Resources.FindObjectsOfTypeAll<StandardLevelDetailViewController>().First();
             controller.didChangeDifficultyBeatmapEvent += OnDifficultyChanged;
             controller.didChangeContentEvent += OnContentChanged;
+            // Edited by GPT-5 Codex Default 2026-05-20
+            // Filter UI can now disable whitelist or blacklist handling at runtime.
+            // Existing parsed buttons are hidden when their handling flag turns off.
+            _config.OnChanged += (_) =>
+            {
+                // Config can change from the main AwayPlayer flow, not only from level select.
+                if (TryGetSelectedSongHash(out var selectedSong)) UpdateButtons(selectedSong);
+                else HideWhitelistBlacklistButtons();
+            };
         }
 
         private void OnContentChanged(StandardLevelDetailViewController controller, StandardLevelDetailViewController.ContentType type)
@@ -136,23 +145,43 @@ namespace AwayPlayer.UI
 
         private void UpdateButtons(string selectedSong)
         {
+            if (!_config.BlacklistEnable)
+            {
+                BlacklistButtonActive = false;
+                PrimaryBlacklistButtonActive = false;
+            }
+
+            if (!_config.WhitelistEnable)
+            {
+                WhitelistButtonActive = false;
+                PrimaryWhitelistButtonActive = false;
+            }
+
             var blacklist = WBMgr.GetBlacklist();
             var whitelist = WBMgr.GetWhitelist();
 
-            if (blacklist.Contains(selectedSong))
+            if (_config.BlacklistEnable && blacklist.Contains(selectedSong))
             {
                 PrimaryBlacklistButtonActive = true;
                 return;
             }
 
-            if (whitelist.Contains(selectedSong))
+            if (_config.WhitelistEnable && whitelist.Contains(selectedSong))
             {
                 PrimaryWhitelistButtonActive = true;
                 return;
             }
 
-            WhitelistButtonActive = true;
-            BlacklistButtonActive = true;
+            WhitelistButtonActive = _config.WhitelistEnable;
+            BlacklistButtonActive = _config.BlacklistEnable;
+        }
+
+        private void HideWhitelistBlacklistButtons()
+        {
+            BlacklistButtonActive = false;
+            PrimaryBlacklistButtonActive = false;
+            WhitelistButtonActive = false;
+            PrimaryWhitelistButtonActive = false;
         }
 
         [UIAction("afk-click")]
@@ -230,8 +259,21 @@ namespace AwayPlayer.UI
 
         private string GetSelectedSongHash()
         {
-            var standardLevel = Resources.FindObjectsOfTypeAll<StandardLevelDetailViewController>().First();
-            return standardLevel.beatmapLevel.levelID.Remove(0, 13).ToUpper();
+            if (TryGetSelectedSongHash(out var selectedSong)) return selectedSong;
+            return string.Empty;
+        }
+
+        private bool TryGetSelectedSongHash(out string selectedSong)
+        {
+            selectedSong = string.Empty;
+
+            var standardLevel = Resources.FindObjectsOfTypeAll<StandardLevelDetailViewController>().FirstOrDefault();
+            if (standardLevel == null || !standardLevel.gameObject.activeInHierarchy) return false;
+            if (standardLevel.beatmapLevel == null || string.IsNullOrWhiteSpace(standardLevel.beatmapLevel.levelID)) return false;
+            if (standardLevel.beatmapLevel.levelID.Length <= 13) return false;
+
+            selectedSong = standardLevel.beatmapLevel.levelID.Remove(0, 13).ToUpper();
+            return true;
         }
     }
 }

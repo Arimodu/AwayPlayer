@@ -201,12 +201,31 @@
     <Compile Include="APConfig.cs" />
     <Compile Include="APIWrapper.cs" />
     <Compile Include="Converters\StringEnumConverter.cs" />
+    <Compile Include="Filtering\FilterOrderHelper.cs" />
+    <Compile Include="Filtering\Filters\BlacklistRemoveFilter.cs" />
+    <Compile Include="Filtering\Filters\ControllerFilter.cs" />
+    <Compile Include="Filtering\Filters\ExcludePlaylistFilter.cs" />
+    <Compile Include="Filtering\Filters\FullComboOnlyFilter.cs" />
+    <Compile Include="Filtering\Filters\HmdFilter.cs" />
+    <Compile Include="Filtering\Filters\IncludeFavoritesFilter.cs" />
+    <Compile Include="Filtering\Filters\IncludePlaylistFilter.cs" />
+    <Compile Include="Filtering\Filters\MinimumAccuracyFilter.cs" />
+    <Compile Include="Filtering\Filters\OnlyFavoritesFilter.cs" />
+    <Compile Include="Filtering\Filters\OnlyPlaylistFilter.cs" />
+    <Compile Include="Filtering\Filters\ScoreFilterBase.cs" />
+    <Compile Include="Filtering\Filters\WhitelistAddFilter.cs" />
+    <Compile Include="Filtering\ScoreFilterApplication.cs" />
+    <Compile Include="Filtering\ScoreFilterContext.cs" />
+    <Compile Include="Filtering\ScoreFilterEngine.cs" />
+    <Compile Include="Filtering\ScoreFilterResult.cs" />
     <Compile Include="Installers\APAppInstaller.cs" />
     <Compile Include="Installers\APMenuInstaller.cs" />
+    <Compile Include="Interfaces\IScoreFilter.cs" />
     <Compile Include="Managers\CacheManager.cs" />
     <Compile Include="Managers\DatabaseManager.cs" />
     <Compile Include="Managers\WhitelistBlacklistManager.cs" />
     <Compile Include="Models\PlaylistFilter.cs" />
+    <Compile Include="Models\ScoreFetchProgress.cs" />
     <Compile Include="Models\ScoreFilterSettings.cs" />
     <Compile Include="Managers\ScoreListManager.cs" />
     <Compile Include="Models\Difficulty.cs" />
@@ -215,7 +234,9 @@
     <Compile Include="Plugin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ReplayManager.cs" />
+    <Compile Include="UI\APAddFilterMenu.cs" />
     <Compile Include="UI\APMainMenu.cs" />
+    <Compile Include="UI\APMapListMenu.cs" />
     <Compile Include="UI\APMenuFloatingScreen.cs" />
     <Compile Include="UI\APSettingsFlowCoordinator.cs" />
     <Compile Include="UI\APSettingsMainViewController.cs" />
@@ -230,7 +251,9 @@
   <ItemGroup>
     <None Include="Directory.Build.props" Condition="Exists('Directory.Build.props')" />
     <None Include="AwayPlayer.csproj.user" Condition="Exists('AwayPlayer.csproj.user')" />
+    <EmbeddedResource Include="UI\BSML\AddFilterMenu.bsml" />
     <EmbeddedResource Include="UI\BSML\MainMenu.bsml" />
+    <EmbeddedResource Include="UI\BSML\MapListMenu.bsml" />
     <EmbeddedResource Include="UI\BSML\MenuFloatingScreen.bsml" />
     <EmbeddedResource Include="UI\BSML\SettingsMainView.bsml" />
     <EmbeddedResource Include="UI\BSML\StartButtonView.bsml" />

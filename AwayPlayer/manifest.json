@@ -3,9 +3,9 @@
   "id": "AwayPlayer",
   "name": "AwayPlayer",
   "author": "Arimodu",
-  "version": "0.1.6",
+  "version": "1.0.0",
   "description": "Starts BeatLeader replays automatically based on a filter",
-  "gameVersion": "1.39.1",
+  "gameVersion": "1.40.8",
   "dependsOn": {
     "BSIPA": "^4.2.0",
     "SiraUtil": "^3.1.2",

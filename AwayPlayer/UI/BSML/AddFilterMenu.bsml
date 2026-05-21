@@ -1,0 +1,30 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
+	xsi:schemaLocation='https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/RedBrumbler/Quest-BSML-Docs/refs/heads/master/public/schema.xsd'>
+	<vertical preferred-width='43' spacing='1' pad-left='0' pad-right='0' pad-top='2'>
+		<text text='Add Filter' align='Center' font-size='4'/>
+		<vertical bg='round-rect-panel' pad='1' spacing='1'>
+			<text text='Playlist' align='Center' font-size='3.2'/>
+			<dropdown-list-setting text='Playlist' value='selected-playlist' options='playlists' apply-on-change='true'/>
+			<button text='Only playlist' on-click='add-only-playlist' hover-hint='Keep only scores whose map is in this playlist.'/>
+			<button text='Include playlist' on-click='add-include-playlist' hover-hint='Add playlist scores to current pool.'/>
+			<button text='Exclude playlist' on-click='add-exclude-playlist' hover-hint='Remove playlist scores from current pool.'/>
+		</vertical>
+		<vertical bg='round-rect-panel' pad='1' spacing='1'>
+			<text text='Favorites / Score' align='Center' font-size='3.2'/>
+			<button text='Only favorites' on-click='add-only-favorites'/>
+			<button text='Include favorites' on-click='add-include-favorites'/>
+			<button text='Full combo only' on-click='add-full-combo'/>
+			<horizontal preferred-width='90'>
+				<slider-setting text='Min accuracy' value='minimum-accuracy' min='80' max='100' increment='1' apply-on-change='true'/>
+				<button text='Add min accuracy' on-click='add-min-accuracy'/>
+			</horizontal>
+		</vertical>
+		<vertical bg='round-rect-panel' pad='1' spacing='1'>
+			<text text='Hardware' align='Center' font-size='3.2'/>
+			<dropdown-list-setting text='HMD' value='selected-hmd' options='hmds' apply-on-change='true'/>
+			<button text='Add HMD' on-click='add-hmd'/>
+			<dropdown-list-setting text='Controller' value='selected-controller' options='controllers' apply-on-change='true'/>
+			<button text='Add controller' on-click='add-controller'/>
+		</vertical>
+	</vertical>
+</bg>

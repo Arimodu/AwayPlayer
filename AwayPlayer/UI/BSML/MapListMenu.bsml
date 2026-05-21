@@ -1,0 +1,42 @@
+<bg xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
+	xsi:schemaLocation='https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/monkeymanboy/BSML-Docs/gh-pages/BSMLSchema.xsd'>
+	<vertical preferred-width='55' spacing='1' pad-left='1' pad-right='1' pad-top='0'>
+		<horizontal preferred-width='55' preferred-height='5' horizontal-fit='Unconstrained'>
+			<tab-selector tab-tag='wb-tabs' child-expand-width='true' child-control-width='true'/>
+		</horizontal>
+		<horizontal preferred-width='55' preferred-height='72' pad-top='1'>
+			<tab tab-name='Whitelist' tags='wb-tabs'>
+				<vertical spacing='1'>
+					<page-button event-click='whitelist-map-list#PageUp' direction='Up' pref-height='4'/>
+					<custom-list id='whitelist-map-list' select-cell='map-selected' visible-cells='6' cell-size='10' pref-width='58' pref-height='65' stick-scrolling='true'>
+						<horizontal id='bgContainer' bg='round-rect-panel' pad='1' spacing='3' horizontal-fit='Unconstrained'>
+							<image id='cover-image' preserve-aspect='true' pref-width='7' pref-height='7'/>
+							<vertical pref-width='50'>
+								<text text='~SongName' font-size='3' align='Left' overflow-mode='Ellipsis'/>
+								<text text='~Details' font-size='2.2' align='Left' font-color='#BBBBBB' overflow-mode='Ellipsis'/>
+							</vertical>
+						</horizontal>
+					</custom-list>
+					<page-button event-click='whitelist-map-list#PageDown' direction='Down' pref-height='4'/>
+					<button text='Remove selected' on-click='remove-whitelist-map'/>
+				</vertical>
+			</tab>
+			<tab tab-name='Blacklist' tags='wb-tabs'>
+				<vertical spacing='1'>
+					<page-button event-click='blacklist-map-list#PageUp' direction='Up' pref-height='4'/>
+					<custom-list id='blacklist-map-list' select-cell='blacklist-map-selected' visible-cells='6' cell-size='10' pref-width='58' pref-height='65' stick-scrolling='true'>
+						<horizontal id='bgContainer' bg='round-rect-panel' pad='1' spacing='3' horizontal-fit='Unconstrained'>
+							<image id='cover-image' preserve-aspect='true' pref-width='7' pref-height='7'/>
+							<vertical pref-width='50'>
+								<text text='~SongName' font-size='3' align='Left' overflow-mode='Ellipsis'/>
+								<text text='~Details' font-size='2.2' align='Left' font-color='#BBBBBB' overflow-mode='Ellipsis'/>
+							</vertical>
+						</horizontal>
+					</custom-list>
+					<page-button event-click='blacklist-map-list#PageDown' direction='Down' pref-height='4'/>
+					<button text='Remove selected' on-click='remove-blacklist-map'/>
+				</vertical>
+			</tab>
+		</horizontal>
+	</vertical>
+</bg>

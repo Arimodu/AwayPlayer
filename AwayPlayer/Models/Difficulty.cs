@@ -7,7 +7,10 @@ using System.Threading.Tasks;
 
 namespace AwayPlayer.Models
 {
-    internal class Difficulty
+    // Edited by GPT-5 Codex Default 2026-05-20
+    // Score is now public for filter APIs, so nested Difficulty property type must be public too.
+    // Keeps JSON mapping unchanged.
+    public class Difficulty
     {
         [JsonProperty("id")]
         public string Id { get; set; }

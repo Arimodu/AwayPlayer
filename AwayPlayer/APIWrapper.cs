@@ -32,11 +32,17 @@ namespace AwayPlayer
             ScoreCache = scoreCache;
             _platformUserModel = platformUserModel;
 #if DEBUG
-            SiraLogger.DebugMode = true;
+            // Edited by GPT-5 Codex Default 2026-05-20
+            // Local logger field was renamed to Log in the 1.39.1 update.
+            // Debug mode should target the current injected logger instance.
+            Log.DebugMode = true;
 #endif
         }
 
-        public async Task<List<Score>> GetReplayListAsync()
+        // Edited by GPT-5 Codex Default 2026-05-20
+        // Reports progress so main-menu button can show live download and rate-limit state.
+        // Also returns cached scores plus newly fetched scores instead of dropping cache on partial refresh.
+        public async Task<List<Score>> GetReplayListAsync(Action<ScoreFetchProgress>? progressCallback = null)
         {
             // Get the player UserId
             var userInfo = await _platformUserModel.GetUserInfo(CancellationToken.None);
@@ -55,6 +61,13 @@ namespace AwayPlayer
             int total = JObject.Parse(totalJsonData)["metadata"]["total"].Value<int>();
 
             var cacheTotal = ScoreCache.CountCacheItems();
+            var progress = new ScoreFetchProgress
+            {
+                TotalScores = total,
+                CachedScores = cacheTotal,
+                Status = "Checking score cache"
+            };
+            progressCallback?.Invoke(progress.Clone());
 
             if (total == cacheTotal) return ScoreCache.GetAllCacheEntries();
 
@@ -63,11 +76,15 @@ namespace AwayPlayer
                 Log.Error("Bad cache detected, cleared and reaquiring....");
                 ScoreCache.ClearCache(); // If the cache contains more than the server has, we can assume we have borked cache, so lets clear it and try again
                 cacheTotal = 0;
+                progress.CachedScores = 0;
+                progress.Status = "Cache cleared, fetching scores";
+                progressCallback?.Invoke(progress.Clone());
             }
 
             var requestsNeeded = (int)Math.Ceiling((double)(total - cacheTotal) / BatchSize);
+            progress.TotalPages = requestsNeeded;
 
-            List<Score> scores = new List<Score>();
+            List<Score> scores = ScoreCache.GetAllCacheEntries();
             bool rateLimitHit = false;
 
             for (int i = 0; i < requestsNeeded; i++)
@@ -79,10 +96,22 @@ namespace AwayPlayer
 
                 if (page % RateLimitCount == 0 || rateLimitHit)
                 {
-                    var time = DateTime.Now;
-                    while (time + RateLimitTime > DateTime.Now) ; // Ugly but works
+                    var resumeAt = DateTime.Now + RateLimitTime;
+                    progress.RateLimitUntil = resumeAt;
+                    progress.Status = "Waiting for BeatLeader rate limit";
+                    progressCallback?.Invoke(progress.Clone());
+                    while (DateTime.Now < resumeAt)
+                    {
+                        progressCallback?.Invoke(progress.Clone());
+                        await Task.Delay(250);
+                    }
+                    progress.RateLimitUntil = null;
                     rateLimitHit = false;
                 }
+
+                progress.CurrentPage = page;
+                progress.Status = "Fetching scores";
+                progressCallback?.Invoke(progress.Clone());
 
                 JArray scoresArray;
                 string jsonData = string.Empty;
@@ -103,6 +132,9 @@ namespace AwayPlayer
                         Log.Info("Rate limit hit! Waiting 10 seconds for ratelimit to clear");
                         rateLimitHit = true;
                         i--; // Will have to repeat current request
+                        progress.RateLimitUntil = DateTime.Now + RateLimitTime;
+                        progress.Status = "BeatLeader rate limit hit";
+                        progressCallback?.Invoke(progress.Clone());
                         continue;
                     }
 
@@ -119,9 +151,16 @@ namespace AwayPlayer
                     score.Difficulty = scoreJObject["leaderboard"]["difficulty"].ToObject<Difficulty>();
                     scores.Add(score);
                     ScoreCache.AddOrUpdateCache(score.LeaderboardId, score);
+                    progress.FetchedScores++;
                 }
+
+                progress.Status = "Fetched score page";
+                progressCallback?.Invoke(progress.Clone());
             }
 
+            progress.Status = "Score fetch complete";
+            progress.RateLimitUntil = null;
+            progressCallback?.Invoke(progress.Clone());
             return scores;
         }
 

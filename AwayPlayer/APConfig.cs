@@ -1,7 +1,9 @@
-﻿using AwayPlayer.Converters;
+using AwayPlayer.Converters;
+using AwayPlayer.Filtering.Filters;
 using AwayPlayer.Models;
 using IPA.Config.Stores.Attributes;
 using System;
+using System.Collections.Generic;
 
 namespace AwayPlayer
 {
@@ -23,6 +25,20 @@ namespace AwayPlayer
 
         [UseConverter(typeof(StringEnumConverter<HMD>))]
         public HMD HMD { get; set; } = HMD.Ignore;
+
+        // Edited by GPT-5 Codex Default 2026-05-20
+        // New strongly typed filter lists persist each filter class without vague payload parsing.
+        // Runtime rebuilds one ordered filter stack from these lists by each filter Order value.
+        // Old simple fields stay above for migration/back-compat and command behavior.
+        public virtual List<OnlyPlaylistFilter> OnlyPlaylistFilters { get; set; } = new List<OnlyPlaylistFilter>();
+        public virtual List<IncludePlaylistFilter> IncludePlaylistFilters { get; set; } = new List<IncludePlaylistFilter>();
+        public virtual List<ExcludePlaylistFilter> ExcludePlaylistFilters { get; set; } = new List<ExcludePlaylistFilter>();
+        public virtual List<OnlyFavoritesFilter> OnlyFavoritesFilters { get; set; } = new List<OnlyFavoritesFilter>();
+        public virtual List<IncludeFavoritesFilter> IncludeFavoritesFilters { get; set; } = new List<IncludeFavoritesFilter>();
+        public virtual List<FullComboOnlyFilter> FullComboOnlyFilters { get; set; } = new List<FullComboOnlyFilter>();
+        public virtual List<MinimumAccuracyFilter> MinimumAccuracyFilters { get; set; } = new List<MinimumAccuracyFilter>();
+        public virtual List<HmdFilter> HmdFilters { get; set; } = new List<HmdFilter>();
+        public virtual List<ControllerFilter> ControllerFilters { get; set; } = new List<ControllerFilter>();
 
         public event Action<APConfig> OnChanged;
 
