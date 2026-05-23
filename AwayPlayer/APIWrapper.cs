@@ -2,6 +2,7 @@
 using AwayPlayer.Models;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using OculusStudios.Platform.Core;
 using SiraUtil.Logging;
 using SiraUtil.Web;
 using System;
@@ -16,7 +17,7 @@ namespace AwayPlayer
 {
     internal class APIWrapper
     {
-        private readonly IPlatformUserModel _platformUserModel;
+        private readonly IPlatformUser _platformUser;
         private readonly CacheManager<Score> ScoreCache;
         private readonly IHttpService HttpService;
         private readonly SiraLog Log;
@@ -25,12 +26,12 @@ namespace AwayPlayer
         private readonly int RateLimitCount = 9;
         private readonly int BatchSize = 100;
 
-        public APIWrapper(SiraLog siraLog, IHttpService httpService, CacheManager<Score> scoreCache, IPlatformUserModel platformUserModel)
+        public APIWrapper(SiraLog siraLog, IHttpService httpService, CacheManager<Score> scoreCache, IPlatformUser platformUserModel)
         {
             Log = siraLog;
             HttpService = httpService;
             ScoreCache = scoreCache;
-            _platformUserModel = platformUserModel;
+            _platformUser = platformUserModel;
 #if DEBUG
             // Edited by GPT-5 Codex Default 2026-05-20
             // Local logger field was renamed to Log in the 1.39.1 update.
@@ -45,15 +46,14 @@ namespace AwayPlayer
         public async Task<List<Score>> GetReplayListAsync(Action<ScoreFetchProgress>? progressCallback = null)
         {
             // Get the player UserId
-            var userInfo = await _platformUserModel.GetUserInfo(CancellationToken.None);
-            var userId = userInfo.platformUserId;
+            var userId = _platformUser.userId;
 
             // If userId of iPixelGalaxy alt, force userId to iPixelGalaxy main account, else normal behaviour
             // Ask pixel why this is here - DO NOT REMOVE
-            if (userId == "76561199480289698") userId = "76561198967815164";
+            if (userId == 76561199480289698) userId = 76561198967815164;
 
             // User ids used for debugging
-            //userId = "76561198967815164"; // iPixelGalaxy user id
+            //userId = 76561198967815164; // iPixelGalaxy user id
 
             // Fetch the total number of scores available
             var totalResponse = await HttpService.GetAsync($"https://api.beatleader.xyz/player/{userId}/scores?count=0&sortBy=date");

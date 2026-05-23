@@ -1,4 +1,5 @@
 ﻿using Community.CsharpSqlite.SQLiteClient;
+using OculusStudios.Platform.Core;
 using SiraUtil.Logging;
 using System;
 using System.Collections.Generic;
@@ -10,7 +11,7 @@ namespace AwayPlayer.Managers
 {
     public class WhitelistBlacklistManager : IInitializable
     {
-        private readonly IPlatformUserModel _platformUserModel;
+        private readonly IPlatformUser _platformUser;
         private readonly DatabaseManager DBMgr;
         private string BlacklistTableName;
         private string WhitelistTableName;
@@ -18,11 +19,11 @@ namespace AwayPlayer.Managers
         public List<string> Blacklist { get; private set; }
         public List<string> Whitelist { get; private set; }
 
-        public WhitelistBlacklistManager(SiraLog log, DatabaseManager dbmgr, IPlatformUserModel platformUserModel)
+        public WhitelistBlacklistManager(SiraLog log, DatabaseManager dbmgr, IPlatformUser platformUserModel)
         {
             Log = log;
             DBMgr = dbmgr;
-            _platformUserModel = platformUserModel;
+            _platformUser = platformUserModel;
         }
 
         public void Initialize()
@@ -30,8 +31,7 @@ namespace AwayPlayer.Managers
             Log.Debug($"Initializing the WhitelistBlacklistManager...");
             Task.Run(async () =>
             {
-                var userInfo = await _platformUserModel.GetUserInfo(CancellationToken.None);
-                var userId = userInfo.platformUserId;
+                var userId = _platformUser.userId;
                 BlacklistTableName = $"Blacklist_{userId}";
                 WhitelistTableName = $"Whitelist_{userId}";
 

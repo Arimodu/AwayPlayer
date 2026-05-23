@@ -1,5 +1,6 @@
 ﻿using Community.CsharpSqlite.SQLiteClient;
 using Newtonsoft.Json;
+using OculusStudios.Platform.Core;
 using SiraUtil.Logging;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,7 @@ namespace AwayPlayer.Managers
     {
         [Inject] private readonly DatabaseManager DBMgr;
         [Inject] private readonly SiraLog Log;
-        [Inject] private readonly IPlatformUserModel _platformUserModel;
+        [Inject] private readonly IPlatformUser _platformUser;
 
         private string _tableName;
 
@@ -26,8 +27,7 @@ namespace AwayPlayer.Managers
 
             Task.Run(async () =>
             {
-                var userInfo = await _platformUserModel.GetUserInfo(CancellationToken.None);
-                var userId = userInfo.platformUserId;
+                var userId = _platformUser.userId;
                 _tableName = $"{typeof(T).Name}Cache_{userId}";
 
                 // Create the table if it doesn't exist

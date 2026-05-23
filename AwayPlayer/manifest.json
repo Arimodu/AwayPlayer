@@ -5,10 +5,10 @@
   "author": "Arimodu",
   "version": "1.0.0",
   "description": "Starts BeatLeader replays automatically based on a filter",
-  "gameVersion": "1.40.8",
+  "gameVersion": "1.43.0",
   "dependsOn": {
     "BSIPA": "^4.2.0",
     "SiraUtil": "^3.1.2",
-    "BeatLeader": "^0.9.0"
+    "BeatLeader": "^0.10.0"
   }
 }
