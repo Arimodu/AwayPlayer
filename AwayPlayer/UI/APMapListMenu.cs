@@ -35,7 +35,7 @@ namespace AwayPlayer.UI
             _scoreListManager.OnScorelistUpdated += RefreshMapList;
         }
 
-        protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
+        public override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
         {
             base.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
             RefreshMapList();

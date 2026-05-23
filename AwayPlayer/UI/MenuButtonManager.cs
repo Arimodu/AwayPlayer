@@ -102,7 +102,7 @@ namespace AwayPlayer.UI
         private readonly ScoreListManager SLM;
 
         [Inject]
-        private readonly SiraLog Log;
+        private readonly new SiraLog Log;
 
         public void Initialize()
         {
