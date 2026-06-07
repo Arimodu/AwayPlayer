@@ -17,7 +17,7 @@ namespace AwayPlayer
 {
     internal class APIWrapper
     {
-        private readonly IPlatformUser _platformUser;
+        private readonly IPlatform _platform;
         private readonly CacheManager<Score> ScoreCache;
         private readonly IHttpService HttpService;
         private readonly SiraLog Log;
@@ -26,12 +26,12 @@ namespace AwayPlayer
         private readonly int RateLimitCount = 9;
         private readonly int BatchSize = 100;
 
-        public APIWrapper(SiraLog siraLog, IHttpService httpService, CacheManager<Score> scoreCache, IPlatformUser platformUserModel)
+        public APIWrapper(SiraLog siraLog, IHttpService httpService, CacheManager<Score> scoreCache, IPlatform platformModel)
         {
             Log = siraLog;
             HttpService = httpService;
             ScoreCache = scoreCache;
-            _platformUser = platformUserModel;
+            _platform = platformModel;
 #if DEBUG
             // Edited by GPT-5 Codex Default 2026-05-20
             // Local logger field was renamed to Log in the 1.39.1 update.
@@ -46,7 +46,7 @@ namespace AwayPlayer
         public async Task<List<Score>> GetReplayListAsync(Action<ScoreFetchProgress>? progressCallback = null)
         {
             // Get the player UserId
-            var userId = _platformUser.userId;
+            var userId = _platform.user.userId;
 
             // If userId of iPixelGalaxy alt, force userId to iPixelGalaxy main account, else normal behaviour
             // Ask pixel why this is here - DO NOT REMOVE

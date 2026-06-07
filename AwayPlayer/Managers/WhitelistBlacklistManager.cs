@@ -11,7 +11,7 @@ namespace AwayPlayer.Managers
 {
     public class WhitelistBlacklistManager : IInitializable
     {
-        private readonly IPlatformUser _platformUser;
+        private readonly IPlatform _platform;
         private readonly DatabaseManager DBMgr;
         private string BlacklistTableName;
         private string WhitelistTableName;
@@ -19,11 +19,11 @@ namespace AwayPlayer.Managers
         public List<string> Blacklist { get; private set; }
         public List<string> Whitelist { get; private set; }
 
-        public WhitelistBlacklistManager(SiraLog log, DatabaseManager dbmgr, IPlatformUser platformUserModel)
+        public WhitelistBlacklistManager(SiraLog log, DatabaseManager dbmgr, IPlatform platformModel)
         {
             Log = log;
             DBMgr = dbmgr;
-            _platformUser = platformUserModel;
+            _platform = platformModel;
         }
 
         public void Initialize()
@@ -31,7 +31,7 @@ namespace AwayPlayer.Managers
             Log.Debug($"Initializing the WhitelistBlacklistManager...");
             Task.Run(async () =>
             {
-                var userId = _platformUser.userId;
+                var userId = _platform.user.userId;
                 BlacklistTableName = $"Blacklist_{userId}";
                 WhitelistTableName = $"Whitelist_{userId}";
 

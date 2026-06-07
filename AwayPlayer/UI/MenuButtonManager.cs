@@ -122,12 +122,8 @@ namespace AwayPlayer.UI
             var controller = Resources.FindObjectsOfTypeAll<StandardLevelDetailViewController>().First();
             controller.didChangeDifficultyBeatmapEvent += OnDifficultyChanged;
             controller.didChangeContentEvent += OnContentChanged;
-            // Edited by GPT-5 Codex Default 2026-05-20
-            // Filter UI can now disable whitelist or blacklist handling at runtime.
-            // Existing parsed buttons are hidden when their handling flag turns off.
             _config.OnChanged += (_) =>
             {
-                // Config can change from the main AwayPlayer flow, not only from level select.
                 if (TryGetSelectedSongHash(out var selectedSong)) UpdateButtons(selectedSong);
                 else HideWhitelistBlacklistButtons();
             };
@@ -135,12 +131,28 @@ namespace AwayPlayer.UI
 
         private void OnContentChanged(StandardLevelDetailViewController controller, StandardLevelDetailViewController.ContentType type)
         {
-            if (type == StandardLevelDetailViewController.ContentType.OwnedAndReady) UpdateButtons(controller.beatmapLevel.levelID.Remove(0, 13).ToUpper());
+            if (type != StandardLevelDetailViewController.ContentType.OwnedAndReady) return;
+
+            if (TryGetSelectedSongHash(out var selectedSong))
+            {
+                UpdateButtons(selectedSong);
+                return;
+            }
+
+            // Non-custom songs cannot be added to the custom-song whitelist or blacklist by hash.
+            HideWhitelistBlacklistButtons();
         }
 
         private void OnDifficultyChanged(StandardLevelDetailViewController controller)
         {
-            UpdateButtons(controller.beatmapLevel.levelID.Remove(0, 13).ToUpper());
+            if (TryGetSelectedSongHash(out var selectedSong))
+            {
+                UpdateButtons(selectedSong);
+                return;
+            }
+
+            // Non-custom songs do not have the hash key used by AwayPlayer's whitelist and blacklist.
+            HideWhitelistBlacklistButtons();
         }
 
         private void UpdateButtons(string selectedSong)

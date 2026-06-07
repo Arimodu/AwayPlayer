@@ -17,7 +17,7 @@ namespace AwayPlayer.Managers
     {
         [Inject] private readonly DatabaseManager DBMgr;
         [Inject] private readonly SiraLog Log;
-        [Inject] private readonly IPlatformUser _platformUser;
+        [Inject] private readonly IPlatform _platform;
 
         private string _tableName;
 
@@ -27,7 +27,7 @@ namespace AwayPlayer.Managers
 
             Task.Run(async () =>
             {
-                var userId = _platformUser.userId;
+                var userId = _platform.user.userId;
                 _tableName = $"{typeof(T).Name}Cache_{userId}";
 
                 // Create the table if it doesn't exist
